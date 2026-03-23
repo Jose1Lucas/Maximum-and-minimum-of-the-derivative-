@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Simulador de Cálculo II - Termoquímica</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+  :root {
+    --bg: #0f172a;
+    --card: #1e293b;
+    --primary: #6366f1;
+    --accent: #f43f5e;
+  }
+
+  body { 
+    margin: 0; 
+    font-family: 'Segoe UI', system-ui, sans-serif; 
+    background: var(--bg); 
+    color: white; 
+    display: flex;
+    justify-content: center;
+  }
+
+  .container { 
+    width: 100%;
+    max-width: 600px; 
+    padding: 15px; 
+    box-sizing: border-box;
+  }
+
+  .card { 
+    background: var(--card); 
+    border-radius: 16px; 
+    padding: 20px; 
+    margin-bottom: 15px; 
+    box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.3);
+  }
+
+  h3 { margin-top: 0; font-size: 1.1rem; display: flex; justify-content: space-between; align-items: center; }
+
+  /* Estilo do Modal */
+  .modal {
+    display: none;
+    position: fixed;
+    z-index: 100;
+    left: 0; top: 0; width: 100%; height: 100%;
+    background: rgba(0,0,0,0.8);
+    backdrop-filter: blur(5px);
+  }
+
+  .modal-content {
+    background: var(--card);
+    margin: 10% auto;
+    padding: 25px;
+    border-radius: 15px;
+    width: 85%;
+    max-width: 500px;
+    max-height: 70vh;
+    overflow-y: auto;
+  }
+
+  .btn-help {
+    background: var(--primary);
+    border: none;
+    color: white;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    cursor: pointer;
+    font-weight: bold;
+  }
+
+  .close-modal { float: right; cursor: pointer; font-size: 24px; }
+
+  /* Info e Sliders */
+  #info { 
+    background: rgba(0,0,0,0.2); 
+    padding: 15px; 
+    border-radius: 10px; 
+    font-size: 0.95rem;
+    line-height: 1.6;
+  }
+
+  #slider { 
+    width: 100%; 
+    height: 10px;
+    margin: 20px 0;
+    -webkit-appearance: none;
+    background: #334155;
+    border-radius: 5px;
+  }
+
+  #slider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 20px; height: 20px;
+    background: white;
+    border-radius: 50%;
+    cursor: pointer;
+  }
+
+  .canvas-container { height: 250px; width: 100%; }
+
+  .formula { font-family: 'Times New Roman', serif; font-style: italic; color: #94a3b8; }
+  span { color: #fbbf24; font-weight: bold; }
+</style>
+</head>
+
+<body>
+
+<div class="container">
+  <div class="card">
+    <h3>
+      Gráfico de Produção
+      <button class="btn-help" onclick="abrirModal()">?</button>
+    </h3>
+    <div class="canvas-container">
+      <canvas id="grafico"></canvas>
+    </div>
+  </div>
+
+  <div class="card" id="painel">
+    <h3>Controle e Derivada</h3>
+    <input type="range" id="slider" min="0" max="25" step="0.1" value="12">
+    
+    <div id="info">
+      Distância (x): <span id="x">12.0</span> m<br>
+      Produção P(x): <span id="y">1272.00</span> mol/L<br>
+      <hr style="border: 0; border-top: 1px solid #334155; margin: 10px 0;">
+      Taxa de Variação P'(x): <span id="dy">0.00</span> mol/m
+    </div>
+  </div>
+</div>
+
+<div id="modalContexto" class="modal">
+  <div class="modal-content">
+    <span class="close-modal" onclick="fecharModal()">&times;</span>
+    <h2 style="color: var(--primary)">Contextualização Química</h2>
+    <p>Em ambientes vulcânicos, o <strong>Enxofre (S)</strong> reage com o <strong>Oxigênio (O₂)</strong> para formar o <strong>Dióxido de Enxofre (SO₂)</strong>.</p>
+    <p>A energia térmica da lava acelera essa reação, criando um gradiente de produção baseado na distância da fonte de calor.</p>
+    
+    <h3 style="color: var(--primary)">Desenvolvimento Matemático</h3>
+    <p class="formula">P(x) = -x³ + 36x² - 432x + 3000</p>
+    <p>Para achar a taxa de variação (velocidade da mudança), usamos a <strong>Primeira Derivada</strong>:</p>
+    <p class="formula">P'(x) = -3x² + 72x - 432</p>
+    <p><small>*O ponto crítico ocorre onde P'(x) = 0.</small></p>
+  </div>
+</div>
+
+<script>
+// Funções Matemáticas
+const P = (x) => -Math.pow(x, 3) + 36 * Math.pow(x, 2) - 432 * x + 3000;
+const dP = (x) => -3 * Math.pow(x, 2) + 72 * x - 432;
+
+// Preparação do Gráfico
+const dadosLinha = [];
+for (let i = 0; i <= 25; i += 0.5) { dadosLinha.push({ x: i, y: P(i) }); }
+
+const ctx = document.getElementById('grafico').getContext('2d');
+const chart = new Chart(ctx, {
+  type: 'line',
+  data: {
+    datasets: [
+      {
+        data: dadosLinha,
+        borderColor: '#6366f1',
+        borderWidth: 2,
+        pointRadius: 0,
+        fill: false,
+        tension: 0.4
+      },
+      {
+        label: 'Ponto Atual',
+        data: [{ x: 12, y: P(12) }],
+        backgroundColor: '#f43f5e',
+        pointRadius: 7,
+        showLine: false
+      }
+    ]
+  },
+  options: {
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: { legend: { display: false } },
+    scales: {
+      x: { type: 'linear', grid: { color: '#334155' } },
+      y: { grid: { color: '#334155' } }
+    }
+  }
+});
+
+// Elementos da Interface
+const slider = document.getElementById('slider');
+const xSpan = document.getElementById('x');
+const ySpan = document.getElementById('y');
+const dySpan = document.getElementById('dy');
+const painel = document.getElementById('painel');
+
+function atualizar() {
+  const x = parseFloat(slider.value);
+  const y = P(x);
+  const dy = dP(x);
+
+  xSpan.textContent = x.toFixed(1);
+  ySpan.textContent = y.toFixed(2);
+  dySpan.textContent = dy.toFixed(2);
+
+  chart.data.datasets[1].data = [{ x: x, y: y }];
+  chart.update('none');
+
+  // Cores dinâmicas baseadas na Derivada (Taxa de variação)
+  if (Math.abs(dy) < 5) {
+    painel.style.borderLeft = "5px solid #10b981"; // Estável (Verde)
+  } else if (dy < 0) {
+    painel.style.borderLeft = "5px solid #f43f5e"; // Queda acentuada (Vermelho)
+  } else {
+    painel.style.borderLeft = "5px solid #3b82f6"; // Subida (Azul)
+  }
+}
+
+// Funções do Modal
+function abrirModal() { document.getElementById('modalContexto').style.display = 'block'; }
+function fecharModal() { document.getElementById('modalContexto').style.display = 'none'; }
+window.onclick = (event) => {
+  let modal = document.getElementById('modalContexto');
+  if (event.target == modal) modal.style.display = "none";
+}
+
+slider.addEventListener("input", atualizar);
+atualizar();
+</script>
+
+</body>
+</html>
